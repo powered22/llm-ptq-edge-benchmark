@@ -25,8 +25,13 @@ for s in "${SCHEMES[@]}"; do
   [[ -f "$f" ]] || { echo "[skip] $f not found"; continue; }
   for n in 32 64; do
     echo "[profile] $s n=$n"
+    sync; sudo -n sh -c "echo 3 > /proc/sys/vm/drop_caches" 2>/dev/null || true
     nsys profile --trace=cuda --cuda-graph-trace=node --force-overwrite true \
-      -o "$OUT/${s}_n${n}" "$BENCH" -m "$f" -p 0 -n "$n" -r 1 -ngl 99 > "$OUT/${s}_n${n}.log" 2>&1
+      -o "$OUT/${s}_n${n}" "$BENCH" -m "$f" -p 0 -n "$n" -r 1 -ngl 99 > "$OUT/${s}_n${n}.log" 2>&1 \
+      || echo "[fail] $s n=$n, see $OUT/${s}_n${n}.log"
+    if grep -q "failed to load model" "$OUT/${s}_n${n}.log"; then
+      echo "[fail] $s n=$n could not load the model (memory?)"; rm -f "$OUT/${s}_n${n}.nsys-rep"
+    fi
   done
 done
 
