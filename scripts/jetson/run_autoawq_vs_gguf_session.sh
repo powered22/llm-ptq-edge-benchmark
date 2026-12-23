@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Same-session comparison on the Jetson: AutoAWQ fused-kernel run first, then two controls
 # (HF FP16 and GGUF Q4_0 of the same model), all under the paper protocol
-# (run after a fresh headless console boot; 256 prompt + 64 greedy tokens, 5 timed reps after warm-up,
+# (run after a fresh headless console boot, as in run_scaling_console.sh; 256 prompt + 64 greedy tokens, 5 timed reps after warm-up,
 # throughput = 64 / end-to-end latency, tegrastats 200 ms, jetson_clocks).
 #
 # Usage (Qwen2.5-0.5B-Instruct example):
@@ -28,17 +28,36 @@ TAG="${TAG:-qwen2.5-0.5b-instruct}"
 FP16_PATH="${FP16_PATH:-Qwen/Qwen2.5-0.5B-Instruct}"
 GGUF_Q4_0="${GGUF_Q4_0:-$REPO_ROOT/results/qwen2.5_0.5b_instruct_gguf/qwen2.5_0.5b_instruct-Q4_0.gguf}"
 
+# ---- same preflight and per-run memory prep as scripts/jetson/run_scaling_console.sh ----
+if [[ "${ALLOW_DESKTOP:-0}" != "1" ]] && pgrep -x -f "gnome-shell|Xorg|gdm-wayland-session|gdm-x-session" >/dev/null 2>&1; then
+    echo "ERROR: the desktop is running. Boot to the text console first (sudo systemctl set-default multi-user.target && sudo reboot)."
+    exit 1
+fi
+sudo -n true 2>/dev/null || { echo "ERROR: run 'sudo -v' first, then start this script again."; exit 1; }
+
+prep_mem() {
+    sudo swapoff -a && sudo swapon -a
+    sync
+    echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
+    echo 1 | sudo tee /proc/sys/vm/compact_memory >/dev/null 2>&1 || true
+    sleep 3
+    free -m | sed -n 1,3p
+}
+
 [[ -d "$AWQ_CKPT" ]] || { echo "ERROR: $AWQ_CKPT not found"; exit 1; }
 [[ -x "$AWQ_BIN/python3" ]] || { echo "ERROR: $AWQ_BIN/python3 not found"; exit 1; }
 [[ -f "$GGUF_Q4_0" ]] || { echo "ERROR: $GGUF_Q4_0 not found"; exit 1; }
 
 echo "=== 1/3 AutoAWQ fused kernels ==="
+prep_mem
 PATH="$AWQ_BIN:$PATH" "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$AWQ_CKPT" awq "${TAG}_autoawqW4A16_fused"
 
 echo "=== 2/3 control: HF FP16 ==="
+prep_mem
 "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$FP16_PATH" fp16 "${TAG}_fp16_ctrl"
 
 echo "=== 3/3 control: GGUF Q4_0 ==="
+prep_mem
 "$REPO_ROOT/scripts/jetson/benchmark_gguf_jetson.sh" "$GGUF_Q4_0" "${TAG}_Q4_0_ctrl"
 
 echo "Done. Compare the three new rows (and the paper values 12.0 and 89.8 tok/s for 0.5B) in:"
