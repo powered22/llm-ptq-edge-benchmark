@@ -3,7 +3,7 @@
 Prints whether AutoAWQ imports, whether its compiled CUDA kernels (awq_ext) are present, and, if a
 checkpoint path is given, whether it loads and how fast a short generate runs.
 
-  python3 scripts/jetson/check_autoawq.py [<autoawq-checkpoint-dir>]
+  python3 scripts/jetson/check_autoawq.py [<autoawq-checkpoint-dir> [nofuse]]
 """
 import importlib.util
 import sys
@@ -27,7 +27,9 @@ def main():
     from transformers import AutoTokenizer
     path = sys.argv[1]
     tok = AutoTokenizer.from_pretrained(path)
-    model = AutoAWQForCausalLM.from_quantized(path, fuse_layers=True)
+    fuse = not (len(sys.argv) > 2 and sys.argv[2] == "nofuse")
+    print(f"fuse_layers={fuse}")
+    model = AutoAWQForCausalLM.from_quantized(path, fuse_layers=fuse)
     ids = tok("The weather in the mountains", return_tensors="pt").input_ids.cuda()
     model.generate(ids, max_new_tokens=4)
     torch.cuda.synchronize()

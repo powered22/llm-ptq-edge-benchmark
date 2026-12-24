@@ -8,6 +8,8 @@
 #
 # Optional env:
 #   DROP_CACHES=0     skip dropping the page cache before the run (default 1)
+#   AWQ_NO_FUSE=1     AWQ only: load without AutoAWQ's fused attention/MLP (needed when flash-attn is not installed);
+#                     the 4-bit GEMM kernels (awq_ext) are still used
 #   DISABLE_SWAP=1    run with swap off (a too-big run then fails instead of swapping); swap is restored after
 #
 # Output:
@@ -55,7 +57,8 @@ python3 "$REPO_ROOT/benchmark/benchmark_hf_jetson.py" \
     --method "$METHOD" \
     --bench-json "$OUT_DIR/bench.json" \
     --runtime-json "$OUT_DIR/runtime.json" \
-    --tegra-log "$OUT_DIR/tegra.log"
+    --tegra-log "$OUT_DIR/tegra.log" \
+    $( [[ "${AWQ_NO_FUSE:-0}" == "1" ]] && echo --no-fuse-layers )
 
 python3 "$REPO_ROOT/benchmark/aggregate_gguf_row.py" \
     --label "$LABEL" \

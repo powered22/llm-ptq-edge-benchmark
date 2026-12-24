@@ -13,6 +13,7 @@
 # Optional env:
 #   FP16_PATH   (default Qwen/Qwen2.5-0.5B-Instruct)
 #   GGUF_Q4_0   (default ./results/qwen2.5_0.5b_instruct_gguf/qwen2.5_0.5b_instruct-Q4_0.gguf)
+#   AWQ_NO_FUSE (default 1) skip AutoAWQ fused attention (needs flash-attn, not installed); 4-bit GEMM kernels still used
 #   TAG         label prefix (default qwen2.5-0.5b-instruct)
 #
 # Labels written (rows appended to results/jetson_hf/summary.csv and results/jetson_gguf/summary.csv):
@@ -50,7 +51,7 @@ prep_mem() {
 
 echo "=== 1/3 AutoAWQ fused kernels ==="
 prep_mem
-PATH="$AWQ_BIN:$PATH" "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$AWQ_CKPT" awq "${TAG}_autoawqW4A16_fused"
+AWQ_NO_FUSE="${AWQ_NO_FUSE:-1}" PATH="$AWQ_BIN:$PATH" "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$AWQ_CKPT" awq "${TAG}_autoawqW4A16_fused"
 
 echo "=== 2/3 control: HF FP16 ==="
 prep_mem
