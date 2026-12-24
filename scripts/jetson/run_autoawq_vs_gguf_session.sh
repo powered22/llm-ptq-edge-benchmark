@@ -17,7 +17,8 @@
 #   TAG         label prefix (default qwen2.5-0.5b-instruct)
 #
 # Labels written (rows appended to results/jetson_hf/summary.csv and results/jetson_gguf/summary.csv):
-#   <TAG>_autoawqW4A16_gemm, <TAG>_fp16_ctrl, <TAG>_Q4_0_ctrl
+#   <TAG>_autoawqW4A16_gemm, <TAG>_fp16_ctrl_awqenv (FP16 in the autoawq env: same transformers as the AutoAWQ run),
+#   <TAG>_fp16_ctrl (FP16 in the ptq-benchmark env, as in the paper), <TAG>_Q4_0_ctrl
 set -euo pipefail
 
 AWQ_CKPT="${1:?usage: $0 <autoawq-checkpoint-dir> <awq-env-bin-dir>}"
@@ -49,15 +50,19 @@ prep_mem() {
 [[ -x "$AWQ_BIN/python3" ]] || { echo "ERROR: $AWQ_BIN/python3 not found"; exit 1; }
 [[ -f "$GGUF_Q4_0" ]] || { echo "ERROR: $GGUF_Q4_0 not found"; exit 1; }
 
-echo "=== 1/3 AutoAWQ fused kernels ==="
+echo "=== 1/4 AutoAWQ GEMM kernels (layers not fused) ==="
 prep_mem
 AWQ_NO_FUSE="${AWQ_NO_FUSE:-1}" PATH="$AWQ_BIN:$PATH" "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$AWQ_CKPT" awq "${TAG}_autoawqW4A16_gemm"
 
-echo "=== 2/3 control: HF FP16 ==="
+echo "=== 2/4 control: HF FP16, same autoawq environment (same transformers version as the AutoAWQ run) ==="
+prep_mem
+PATH="$AWQ_BIN:$PATH" "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$FP16_PATH" fp16 "${TAG}_fp16_ctrl_awqenv"
+
+echo "=== 3/4 control: HF FP16, ptq-benchmark environment (as in the paper) ==="
 prep_mem
 "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$FP16_PATH" fp16 "${TAG}_fp16_ctrl"
 
-echo "=== 3/3 control: GGUF Q4_0 ==="
+echo "=== 4/4 control: GGUF Q4_0 ==="
 prep_mem
 "$REPO_ROOT/scripts/jetson/benchmark_gguf_jetson.sh" "$GGUF_Q4_0" "${TAG}_Q4_0_ctrl"
 
