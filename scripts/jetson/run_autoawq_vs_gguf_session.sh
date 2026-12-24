@@ -30,7 +30,7 @@ FP16_PATH="${FP16_PATH:-Qwen/Qwen2.5-0.5B-Instruct}"
 GGUF_Q4_0="${GGUF_Q4_0:-$REPO_ROOT/results/qwen2.5_0.5b_instruct_gguf/qwen2.5_0.5b_instruct-Q4_0.gguf}"
 
 # ---- same preflight and per-run memory prep as scripts/jetson/run_scaling_console.sh ----
-if [[ "${ALLOW_DESKTOP:-0}" != "1" ]] && pgrep -x -f "gnome-shell|Xorg|gdm-wayland-session|gdm-x-session" >/dev/null 2>&1; then
+if [[ "${ALLOW_DESKTOP:-0}" != "1" ]] && pgrep -x "gnome-shell|Xorg|gdm-wayland-session|gdm-x-session" >/dev/null 2>&1; then
     echo "ERROR: the desktop is running. Boot to the text console first (sudo systemctl set-default multi-user.target && sudo reboot)."
     exit 1
 fi
