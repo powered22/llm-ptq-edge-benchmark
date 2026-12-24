@@ -17,7 +17,7 @@
 #   TAG         label prefix (default qwen2.5-0.5b-instruct)
 #
 # Labels written (rows appended to results/jetson_hf/summary.csv and results/jetson_gguf/summary.csv):
-#   <TAG>_autoawqW4A16_fused, <TAG>_fp16_ctrl, <TAG>_Q4_0_ctrl
+#   <TAG>_autoawqW4A16_gemm, <TAG>_fp16_ctrl, <TAG>_Q4_0_ctrl
 set -euo pipefail
 
 AWQ_CKPT="${1:?usage: $0 <autoawq-checkpoint-dir> <awq-env-bin-dir>}"
@@ -51,7 +51,7 @@ prep_mem() {
 
 echo "=== 1/3 AutoAWQ fused kernels ==="
 prep_mem
-AWQ_NO_FUSE="${AWQ_NO_FUSE:-1}" PATH="$AWQ_BIN:$PATH" "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$AWQ_CKPT" awq "${TAG}_autoawqW4A16_fused"
+AWQ_NO_FUSE="${AWQ_NO_FUSE:-1}" PATH="$AWQ_BIN:$PATH" "$REPO_ROOT/scripts/jetson/benchmark_hf_jetson.sh" "$AWQ_CKPT" awq "${TAG}_autoawqW4A16_gemm"
 
 echo "=== 2/3 control: HF FP16 ==="
 prep_mem
